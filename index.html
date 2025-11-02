@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Text Formatter with Live HTML View</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    .main_section { width: 100%; padding: 20px; }
+    .editor {
+      width: 100%;
+      min-height: 250px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      padding: 10px;
+      font-family: Calibri, sans-serif;
+      font-size: 14px;
+    }
+    .btn-format {
+      border: none;
+      background-color: #f2f2f2;
+      padding: 8px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-right: 5px;
+    }
+    .btn-format.active {
+      background-color: #007bff;
+      color: white;
+    }
+    img.resizable {
+      border: 2px solid #007bff;
+      cursor: pointer;
+      display: block;
+      margin: 10px auto;
+    }
+    #resizeControls { display: none; margin-top: 10px; align-items: center; gap: 10px; flex-wrap: wrap; }
+    #livePreview {
+      background: #f8f9fa;
+      white-space: pre-wrap;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      padding: 10px;
+      border-radius: 5px;
+      min-height: 100px;
+      border: 1px solid #ddd;
+    }
+    input[type=number] { width: 60px; }
+  </style>
+</head>
+<body>
+<section class="main_section">
+  <div class="card p-4 shadow-sm">
+    <h5 class="mb-3">Text Formatter (Live HTML Preview)</h5>
+
+    <!-- Font & Size -->
+    <div class="row mb-3">
+      <div class="col-9">
+        <select id="fontFamily" class="form-select">
+          <option value="Calibri">Calibri</option>
+          <option value="Arial">Arial</option>
+          <option value="Times New Roman">Times New Roman</option>
+        </select>
+      </div>
+      <div class="col-3">
+        <select id="fontSize" class="form-select">
+          <option value="12">12</option>
+          <option value="14" selected>14</option>
+          <option value="16">16</option>
+          <option value="18">18</option>
+          <option value="20">20</option>
+          <option value="22">22</option>
+          <option value="24">24</option>
+          <option value="26">26</option>
+          <option value="28">28</option>
+          <option value="30">30</option>
+          <option value="32">32</option>
+          <option value="34">34</option>
+          <option value="36">36</option>
+          <option value="38">38</option>
+          <option value="40">40</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Formatting Buttons -->
+    <div class="mb-3">
+      <button class="btn-format" onclick="format('bold')">B</button>
+      <button class="btn-format" onclick="format('italic')">I</button>
+      <button class="btn-format" onclick="format('underline')">U</button>
+      <button class="btn-format" onclick="format('justifyLeft')">Left</button>
+      <button class="btn-format" onclick="format('justifyCenter')">Center</button>
+      <button class="btn-format" onclick="format('justifyRight')">Right</button>
+      <button class="btn-format" onclick="format('insertUnorderedList')">Bullets</button>
+      <button class="btn-format" onclick="changeLineSpacing()">Line Space</button>
+      <button class="btn-format" onclick="addImage()">Image</button>
+      <input type="file" id="imageInput" accept="image/*" hidden />
+    </div>
+
+    <!-- Editable Text Editor -->
+    <div id="editor" class="editor" contenteditable="true"></div>
+
+    <!-- Resize Controls -->
+    <div id="resizeControls" class="d-flex align-items-center gap-2">
+      <label>Width:</label>
+      <input type="range" id="widthSlider" min="10" max="2000" value="300" style="width:150px;">
+      <input type="number" id="widthInput" min="10" max="2000" value="300">
+
+      <label>Height:</label>
+      <input type="range" id="heightSlider" min="10" max="2000" value="300" style="width:150px;">
+      <input type="number" id="heightInput" min="10" max="2000" value="300">
+    </div>
+
+    Live HTML Preview
+    <h6 class="mt-4 mb-2 text-secondary">HTML Output (Live Preview):</h6>
+    <div id="livePreview"></div>
+
+    <!-- Form to Save -->
+    <form  action="">
+        <textarea id="editorshowArea" class="editor mt-3" name="description" rows="8" hidden></textarea>
+        <button type="submit" class="btn btn-primary mt-2">Save</button>
+    </form>
+  </div>
+</section>
+
+<script>
+const editor = document.getElementById("editor");
+const livePreview = document.getElementById("livePreview");
+const editorshowArea = document.getElementById("editorshowArea");
+const fontFamily = document.getElementById("fontFamily");
+const fontSize = document.getElementById("fontSize");
+const imageInput = document.getElementById("imageInput");
+const resizeControls = document.getElementById("resizeControls");
+const widthSlider = document.getElementById("widthSlider");
+const heightSlider = document.getElementById("heightSlider");
+const widthInput = document.getElementById("widthInput");
+const heightInput = document.getElementById("heightInput");
+let selectedImage = null;
+
+// Live HTML preview
+function updatePreview() {
+  livePreview.textContent = editor.innerHTML;
+  editorshowArea.value = editor.innerHTML;
+  makeImagesResizable();
+}
+
+editor.addEventListener("input", updatePreview);
+
+// Formatting
+function format(command, value = null) {
+  document.execCommand(command, false, value);
+  editor.focus();
+  updatePreview();
+}
+
+fontFamily.addEventListener("change", () => format("fontName", fontFamily.value));
+
+fontSize.addEventListener("change", () => {
+  format("fontSize", "7");
+  editor.querySelectorAll("font[size='7']").forEach(el => {
+    el.removeAttribute("size");
+    el.style.fontSize = fontSize.value + "px";
+  });
+  updatePreview();
+});
+
+function changeLineSpacing() {
+  const sel = window.getSelection();
+  if (!sel.rangeCount) return;
+  const current = sel.anchorNode && sel.anchorNode.parentElement;
+  if (!current) return;
+  const currentSpacing = current.style.lineHeight;
+  current.style.lineHeight = currentSpacing === "2" ? "1.5" : "2";
+  updatePreview();
+}
+
+// Add Image
+function addImage() { imageInput.click(); }
+
+imageInput.addEventListener("change", (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const imgHTML = `<div style="text-align:center;"><img src="${e.target.result}" class="resizable" style="width:300px; height:auto;" /></div>`;
+    document.execCommand("insertHTML", false, imgHTML);
+    updatePreview();
+  };
+  reader.readAsDataURL(file);
+  imageInput.value = "";
+});
+
+// Make images selectable & resizable
+function makeImagesResizable() {
+  editor.querySelectorAll("img.resizable").forEach(img => {
+    if (img._hasHandler) return;
+    img._hasHandler = true;
+    img.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectedImage = img;
+      resizeControls.style.display = "flex";
+      const w = selectedImage.width || parseInt(getComputedStyle(selectedImage).width) || 300;
+      const h = selectedImage.height || parseInt(getComputedStyle(selectedImage).height) || 300;
+      widthSlider.value = w;
+      heightSlider.value = h;
+      widthInput.value = w;
+      heightInput.value = h;
+    });
+  });
+}
+
+// Width & Height controls
+function updateImageWidth(w) {
+  if (!selectedImage) return;
+  selectedImage.style.width = w + "px";
+  selectedImage.width = w;
+  editorshowArea.value = editor.innerHTML;
+  livePreview.textContent = editor.innerHTML;
+}
+
+function updateImageHeight(h) {
+  if (!selectedImage) return;
+  selectedImage.style.height = h + "px";
+  selectedImage.height = h;
+  editorshowArea.value = editor.innerHTML;
+  livePreview.textContent = editor.innerHTML;
+}
+
+widthSlider.addEventListener("input", () => updateImageWidth(parseInt(widthSlider.value)));
+widthInput.addEventListener("input", () => updateImageWidth(parseInt(widthInput.value)));
+heightSlider.addEventListener("input", () => updateImageHeight(parseInt(heightSlider.value)));
+heightInput.addEventListener("input", () => updateImageHeight(parseInt(heightInput.value)));
+
+// Deselect image on click outside
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("img")) {
+    selectedImage = null;
+    resizeControls.style.display = "none";
+  }
+});
+
+// Initialize existing images
+makeImagesResizable();
+
+// Optional: prevent form submission for demo
+document.getElementById("saveForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  alert("Content to save:\n\n" + editorshowArea.value);
+});
+</script>
+</body>
+</html>
